@@ -1,23 +1,27 @@
-/* Emberhold theme. One palette, drawn from the fire: char, ember, bone. */
+/* Emberhold theme. Handmade system: ember-and-frost palette, chamfered
+   plates, Fraunces for the voice, Plex for the numbers. No stock widgets. */
 :root {
-  --char: #0d0b09;
-  --char-2: #171310;
-  --char-3: #221b15;
-  --ember: #ff7a29;
-  --ember-deep: #b34a12;
-  --bone: #e8ddcc;
-  --ash: #9a8d7d;
-  --blood: #d94f3d;
-  --moss: #7ba05b;
-  --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --night: #0e1117;
+  --night-2: #141a24;
+  --night-3: #1c2431;
+  --ember: #ff8a3c;
+  --ember-deep: #c2511a;
+  --ember-dim: #8a3c14;
+  --parchment: #f0e3c8;
+  --ash: #9aa3ad;
+  --frost: #9fd0e8;
+  --blood: #e05648;
+  --moss: #8db56b;
+  --wood: #6b5233;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
-  background: var(--char);
-  color: var(--bone);
+  background: var(--night);
+  color: var(--parchment);
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.45;
@@ -34,70 +38,90 @@ body {
 #overlay {
   position: absolute; inset: 0; z-index: 20;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(10, 8, 6, 0.86);
-  backdrop-filter: blur(3px);
+  background: rgba(8, 10, 16, 0.9);
   padding: 1rem;
   overflow-y: auto;
 }
 #overlay[hidden] { display: none; }
 
-.ledger-card {
-  width: min(560px, 94vw);
-  background: var(--char-2);
-  border: 1px solid #3a2f24;
-  border-top: 3px solid var(--ember-deep);
-  border-radius: 10px;
-  padding: 1.6rem 1.5rem 1.4rem;
-  box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+/* Chamfered plate: the house style. Cut corners, ember stitch on top. */
+.plate {
+  width: min(600px, 94vw);
+  background: linear-gradient(180deg, var(--night-2), var(--night));
+  border: 1px solid #2c3546;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  padding: 1.6rem 1.6rem 1.4rem;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+  position: relative;
 }
-.ledger-kicker {
+.plate::before {
+  content: '';
+  position: absolute; top: 0; left: 14px; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--ember-deep), var(--ember), transparent 70%);
+}
+.kicker {
   font-family: var(--font-display);
   font-style: italic;
   color: var(--ember);
   font-size: 0.95rem;
   margin-bottom: 0.3rem;
 }
-.ledger-title, .title-word {
+.title-word {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  color: var(--bone);
-  font-size: clamp(1.7rem, 5vw, 2.4rem);
+  font-weight: 700;
+  color: var(--parchment);
+  font-size: clamp(2.6rem, 9vw, 4rem);
+  line-height: 1.05;
+  text-shadow: 0 2px 0 var(--ember-dim), 0 0 40px rgba(255,138,60,0.25);
 }
-.title-word { font-size: clamp(2.6rem, 9vw, 4rem); color: var(--ember); text-shadow: 0 0 30px rgba(255,122,41,0.35); }
-.title-line { color: var(--ash); margin: 0.8rem 0 1.2rem; max-width: 40ch; }
-.title-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-
-.ledger-rows { margin: 1.1rem 0; display: grid; gap: 0.35rem; }
-.ledger-row { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #2a221a; padding-bottom: 0.3rem; }
-.ledger-row dt { color: var(--ash); }
-.ledger-row dd { font-variant-numeric: tabular-nums; text-align: right; }
-.ledger-verdict { font-family: var(--font-display); font-style: italic; color: var(--ember); margin: 0.9rem 0 1.1rem; }
-.ledger-sub { color: var(--ash); font-size: 0.8rem; margin-bottom: 0.4rem; }
-.ledger-rivals { list-style: none; display: grid; gap: 0.35rem; margin-bottom: 1.2rem; }
-.ledger-rivals li { color: var(--bone); font-size: 0.92rem; }
-.feed-who { color: var(--ember); font-weight: 600; margin-right: 0.3em; }
+.plate h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.title-line { color: var(--ash); margin: 0.8rem 0 1.2rem; max-width: 42ch; }
+.title-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.2rem; }
+.controls-hint { color: var(--ash); font-size: 0.85rem; margin-top: 1.4rem; }
+.controls-hint b { color: var(--parchment); font-weight: 600; }
 
 button { font: inherit; cursor: pointer; }
+/* Buttons share the chamfer; the primary glows ember. */
 .action-btn {
-  background: var(--char-3);
-  color: var(--bone);
-  border: 1px solid #4a3a28;
-  border-radius: 8px;
-  padding: 0.55rem 0.9rem;
-  transition: border-color 160ms ease, transform 120ms ease, background 160ms ease;
+  background: var(--night-3);
+  color: var(--parchment);
+  border: 1px solid #38445a;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background 140ms ease, color 140ms ease, transform 100ms ease;
 }
-.action-btn:hover:not(:disabled) { border-color: var(--ember-deep); }
+.action-btn:hover:not(:disabled) { background: #243044; }
 .action-btn:active:not(:disabled) { transform: translateY(1px); }
 .action-btn:disabled { opacity: 0.4; cursor: default; }
-.action-btn.primary { background: var(--ember-deep); border-color: var(--ember); color: #fff8ef; }
-.action-btn.primary:hover { background: var(--ember); }
+.action-btn.primary {
+  background: var(--ember-deep);
+  color: #fff6ea;
+  box-shadow: 0 0 26px rgba(255,138,60,0.35);
+}
+.action-btn.primary:hover { background: var(--ember); color: #1a0f06; }
 .ghost-btn {
   background: transparent; color: var(--ash);
-  border: 1px solid #382d22; border-radius: 7px;
-  padding: 0.3rem 0.65rem; font-size: 0.82rem;
+  border: 1px solid #2c3546;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  padding: 0.3rem 0.7rem; font-size: 0.82rem;
 }
-.ghost-btn:hover { color: var(--bone); border-color: #4a3a28; }
+.ghost-btn:hover { color: var(--parchment); border-color: #38445a; }
+
+/* Ledger rows and the dawn verdict. */
+.ledger-rows { margin: 1.1rem 0; display: grid; gap: 0.35rem; }
+.ledger-row { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed #2c3546; padding-bottom: 0.3rem; }
+.ledger-row dt { color: var(--ash); }
+.ledger-row dd { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.ledger-row dd.good { color: var(--moss); }
+.ledger-row dd.bad { color: var(--blood); }
+.ledger-verdict { font-family: var(--font-display); font-style: italic; color: var(--ember); margin: 0.9rem 0 1.1rem; font-size: 1.05rem; }
+.ledger-sub { color: var(--ash); font-size: 0.8rem; margin-bottom: 0.4rem; }
+.ledger-rivals { list-style: none; display: grid; gap: 0.35rem; margin-bottom: 1.2rem; }
+.ledger-rivals li { font-size: 0.92rem; }
+.ledger-rivals li.bad { color: #d8a9a0; }
+.feed-who { color: var(--ember); font-weight: 600; margin-right: 0.3em; }
 
 .float {
   position: absolute;
@@ -105,14 +129,15 @@ button { font: inherit; cursor: pointer; }
   font-weight: 700;
   color: var(--ember);
   text-shadow: 0 1px 6px rgba(0,0,0,0.8);
-  animation: floatUp 1.5s ease-out forwards;
+  animation: floatUp 1.4s ease-out forwards;
   pointer-events: none;
 }
 .float.good { color: var(--moss); }
 .float.bad { color: var(--blood); }
+.float.cold { color: var(--frost); }
 @keyframes floatUp {
   from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(-46px); opacity: 0; }
+  to { transform: translateY(-52px); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
