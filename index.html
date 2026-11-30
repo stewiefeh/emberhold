@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0b09">
+  <meta name="description" content="Emberhold: a survival base-builder for the browser. The fire is life.">
+  <title>Emberhold — stewiefeh Studios</title>
+  <link rel="stylesheet" href="styles/theme.css">
+  <link rel="stylesheet" href="styles/hud.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="scene" aria-label="The shelter scene: fire, walls and crew"></canvas>
+    <div id="fx" aria-hidden="true"></div>
+
+    <header id="topbar">
+      <div class="topbar-left">
+        <span id="nightLabel" class="night-label">Night 1</span>
+        <span id="phaseLabel" class="phase-label">Day</span>
+        <div class="time-track"><div id="timeBar" class="time-bar"></div></div>
+      </div>
+      <div class="topbar-right">
+        <span class="chip"><i class="icon-scrap"></i><span id="chipScrap">0</span></span>
+        <span class="chip"><i class="icon-food"></i><span id="chipFood">0</span></span>
+        <span class="chip"><i class="icon-fuel"></i><span id="chipFuel">0</span></span>
+        <button id="pauseBtn" class="ghost-btn">Pause</button>
+        <button id="muteBtn" class="ghost-btn">Sound</button>
+      </div>
+    </header>
+
+    <div id="meters">
+      <div class="meter" id="fireMeter"><span class="meter-label">Fire</span><div class="meter-track"><div id="fireFill" class="meter-fill fire"></div></div></div>
+      <div class="meter" id="warmthMeter"><span class="meter-label">Warmth</span><div class="meter-track"><div id="warmthFill" class="meter-fill warmth"></div></div></div>
+      <div class="meter" id="wallsMeter"><span class="meter-label">Walls</span><div class="meter-track"><div id="wallsFill" class="meter-fill walls"></div></div></div>
+    </div>
+
+    <aside id="toasts" aria-live="polite"></aside>
+    <button id="catchBtn" hidden></button>
+
+    <section id="feedPanel" hidden aria-label="Shelter feed">
+      <h3 class="panel-label">Heard through the walls</h3>
+      <ul id="feedList"></ul>
+    </section>
+
+    <footer id="bottombar">
+      <div id="crewPanel" role="list" aria-label="Crew"></div>
+      <div id="taskRow" aria-label="Assign a job"></div>
+      <div id="actionRow" aria-label="Actions"></div>
+    </footer>
+
+    <div id="overlay" hidden></div>
+  </div>
+  <noscript><p style="color:#e8ddcc;font-family:sans-serif;padding:2rem">Emberhold needs JavaScript to run.</p></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
