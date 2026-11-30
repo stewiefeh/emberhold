@@ -1,20 +1,21 @@
 // Emberhold — the simulation loop. Fixed-timestep friendly: step() advances
 // the world by dt seconds and is safe to call any number of times per frame.
 // Pure logic, no DOM: the headless harness runs whole nights through here.
+// The warden's body lives in player.js; the loop owns everything else.
 import { CONFIG, clamp, derive, rand } from './state.js';
 import { feedFire, tickFire } from './systems/fire.js';
 import { tickProduction, dawnMeals } from './systems/resources.js';
 import { tickCrew } from './systems/crew.js';
 import {
   planNight, tickNightEvents, openCatchWindow, resolveCatch,
-  resolveRaid, resolveThief,
+  resolveRaid, holdRaid, startThief, tickThief, scareThief, endThief,
 } from './systems/events.js';
 import { rivalNight } from './systems/rivals.js';
 
 function snapshot(s) {
   return {
     warmth: s.warmth, fire: s.fire, walls: s.walls,
-    scrap: s.resources.scrap, food: s.resources.food, fuel: s.resources.fuel,
+    scrap: s.resources.scrap, food: s.resources.food,
     fuelBurned: s.stats.fuelBurned,
     crew: s.crew.map((c) => c.id),
   };
@@ -24,6 +25,8 @@ export function beginNight(s, hooks) {
   s.phase = 'night';
   s.phaseT = 0;
   s.catchEvent = null;
+  s.activeRaid = null;
+  s.activeThief = null;
   s.nightPlan = planNight(s);
   s.nightStart = snapshot(s);
   if (hooks && hooks.onNightStart) hooks.onNightStart(s);
@@ -36,6 +39,14 @@ export function continueFromLedger(s) {
   s.phaseT = 0;
   s.weather = 'clear';
   s.catchEvent = null;
+  s.activeRaid = null;
+  s.activeThief = null;
+  if (s.night > CONFIG.goalNight) {
+    s.over = true;
+    s.victory = true;
+    s.phase = 'gameover';
+    return true;
+  }
   return true;
 }
 
@@ -45,22 +56,25 @@ function moveWarmth(s, dt, rate, target) {
   s.warmth = clamp(s.warmth + stepAmt, 0, 100);
 }
 
+// Night events become physical things. The loop starts them; player.js and
+// main.js finish them with the warden's hands.
 function resolveNightEvent(s, e, hooks) {
   switch (e.kind) {
-    case 'raid': {
-      const r = resolveRaid(s);
-      if (hooks && hooks.onRaid) hooks.onRaid(s, r);
-      return r;
-    }
-    case 'thief': {
-      const t = resolveThief(s);
-      if (hooks && hooks.onEvent) hooks.onEvent(s, t);
-      return t;
-    }
+    case 'raid':
+      e.active = true;
+      e.until = s.phaseT + CONFIG.raidDuration;
+      e.holds = 0;
+      s.activeRaid = e;
+      if (hooks && hooks.onRaidStart) hooks.onRaidStart(s, e);
+      return null;
+    case 'thief':
+      s.activeThief = startThief(s);
+      if (hooks && hooks.onThief) hooks.onThief(s, e);
+      return null;
     case 'drop':
     case 'flare':
-      openCatchWindow(s, e.kind, s.phaseT);
-      if (hooks && hooks.onCatchOpen) hooks.onCatchOpen(s, e.kind);
+      openCatchWindow(s, e.kind, s.phaseT, e.x);
+      if (hooks && hooks.onCatchOpen) hooks.onCatchOpen(s, e.kind, e.x);
       return null;
     default:
       return null;
@@ -69,6 +83,23 @@ function resolveNightEvent(s, e, hooks) {
 
 function endNight(s, hooks) {
   const start = s.nightStart;
+
+  // A raid still raging at dawn is settled with whatever holds were put in.
+  let raid = null;
+  if (s.activeRaid) {
+    raid = resolveRaid(s, s.activeRaid.holds * CONFIG.raidHoldPower);
+    if (hooks && hooks.onRaid) hooks.onRaid(s, raid);
+    s.activeRaid = null;
+  } else {
+    for (const e of s.nightPlan) {
+      if (e.kind === 'raid' && e.done && e.active) {
+        raid = resolveRaid(s, e.holds * CONFIG.raidHoldPower);
+        if (hooks && hooks.onRaid) hooks.onRaid(s, raid);
+      }
+    }
+  }
+  const thiefKept = endThief(s);
+
   const meals = dawnMeals(s);
 
   // Exposure: a shelter that ended the night below the cold line takes its
@@ -91,7 +122,7 @@ function endNight(s, hooks) {
   }
 
   // Rivals react to whether YOUR walls held this very night.
-  const thisNightBreached = s.nightPlan.some((e) => e.kind === 'raid' && e.done && e.result && e.result.breached);
+  const thisNightBreached = !!(raid && raid.breached);
   const rivalEntries = rivalNight(s, thisNightBreached);
 
   const ledger = {
@@ -104,13 +135,11 @@ function endNight(s, hooks) {
     foodDelta: Math.round(s.resources.food - (start ? start.food : 0)),
     wallsEnd: Math.round(s.walls),
     meals,
-    raid: null,
+    raid,
+    thiefKept,
     deaths: deaths.map((d) => d.name),
     rivalEntries,
   };
-  for (const e of s.nightPlan) {
-    if (e.kind === 'raid' && e.done) ledger.raid = e.result || null;
-  }
 
   s.stats.nightsSurvived += 1;
   s.lastLedger = ledger;
@@ -148,9 +177,22 @@ export function step(s, dt, hooks) {
   moveWarmth(s, dt, CONFIG.warmthNightRate, d.warmthTarget);
 
   for (const e of tickNightEvents(s, s.phaseT)) {
-    const result = resolveNightEvent(s, e, hooks);
-    if (result) e.result = result;
+    resolveNightEvent(s, e, hooks);
   }
+
+  // The raid wears at the door until dawn or defeat.
+  if (s.activeRaid && s.phaseT >= s.activeRaid.until) {
+    const r = resolveRaid(s, s.activeRaid.holds * CONFIG.raidHoldPower);
+    if (hooks && hooks.onRaid) hooks.onRaid(s, r);
+    s.activeRaid = null;
+  }
+
+  // The thief works the crates until chased off.
+  if (s.activeThief) {
+    const took = tickThief(s, dt);
+    if (took && hooks && hooks.onTheft) hooks.onTheft(s, took);
+  }
+
   if (s.catchEvent && s.phaseT > s.catchEvent.until) {
     const missed = s.catchEvent.kind;
     s.catchEvent = null;
@@ -158,3 +200,5 @@ export function step(s, dt, hooks) {
   }
   if (s.phaseT >= CONFIG.nightSeconds) endNight(s, hooks);
 }
+
+export { resolveCatch, holdRaid, scareThief };
