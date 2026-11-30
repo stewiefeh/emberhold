@@ -1,0 +1,129 @@
+/* Emberhold HUD. DOM over canvas, sequenced in, readable on a phone. */
+
+#topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 8;
+  display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
+  padding: 0.6rem 0.9rem;
+  background: linear-gradient(rgba(13,11,9,0.9), rgba(13,11,9,0));
+  pointer-events: none;
+}
+#topbar .topbar-right { pointer-events: auto; display: flex; align-items: center; gap: 0.4rem; }
+.topbar-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.night-label { font-family: Georgia, serif; font-style: italic; color: var(--ember); }
+.phase-label { color: var(--ash); font-size: 0.8rem; white-space: nowrap; }
+.time-track { width: 90px; height: 4px; background: #2a221a; border-radius: 2px; overflow: hidden; }
+.time-bar { height: 100%; width: 0; background: var(--ember); transition: width 0.3s linear; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  background: rgba(23,19,16,0.85); border: 1px solid #3a2f24;
+  padding: 0.25rem 0.6rem; border-radius: 999px;
+  font-variant-numeric: tabular-nums; font-size: 0.85rem;
+}
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.icon-scrap { background: #8a9ab0; }
+.icon-food { background: var(--moss); }
+.icon-fuel { background: var(--ember); }
+
+#meters {
+  position: absolute; top: 3.2rem; left: 0.9rem; z-index: 7;
+  display: grid; gap: 0.35rem; width: min(230px, 44vw);
+  pointer-events: none;
+}
+.meter { display: grid; grid-template-columns: 3.4rem 1fr; align-items: center; gap: 0.4rem; }
+.meter-label { color: var(--ash); font-size: 0.78rem; }
+.meter-track { height: 8px; background: rgba(23,19,16,0.9); border: 1px solid #33291f; border-radius: 4px; overflow: hidden; }
+.meter-fill { height: 100%; width: 0; transition: width 0.25s ease; }
+.meter-fill.fire { background: linear-gradient(90deg, var(--ember-deep), var(--ember)); }
+.meter-fill.warmth { background: linear-gradient(90deg, #8a5a2a, #e0a45a); }
+.meter-fill.walls { background: linear-gradient(90deg, #4a5560, #8a9ab0); }
+.meter.warn .meter-fill { filter: brightness(1.2) saturate(1.4); }
+.meter.bad .meter-fill { background: var(--blood) !important; }
+.meter.bad .meter-label { color: var(--blood); }
+
+#bottombar {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 8;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem;
+  padding: 0.7rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(13,11,9,0), rgba(13,11,9,0.92));
+}
+#crewPanel { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.crew-card {
+  display: grid; gap: 0.15rem; justify-items: start;
+  background: rgba(23,19,16,0.9); border: 1px solid #3a2f24; border-radius: 8px;
+  padding: 0.4rem 0.6rem; min-width: 92px; color: var(--bone); text-align: left;
+  transition: border-color 140ms ease;
+}
+.crew-card.selected { border-color: var(--ember); box-shadow: 0 0 0 1px var(--ember-deep); }
+.crew-name { font-family: Georgia, serif; }
+.crew-task { color: var(--ash); font-size: 0.72rem; }
+.crew-stamina { width: 100%; height: 4px; background: #2a221a; border-radius: 2px; overflow: hidden; }
+.crew-stamina span { display: block; height: 100%; background: var(--moss); transition: width 0.3s ease; }
+.crew-sick { color: var(--blood); font-size: 0.7rem; }
+
+#taskRow, #actionRow { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.task-btn { background: var(--char-3); color: var(--bone); border: 1px solid #3a2f24; border-radius: 7px; padding: 0.45rem 0.7rem; font-size: 0.85rem; }
+.task-btn.active { border-color: var(--ember); color: var(--ember); }
+.task-btn:disabled { opacity: 0.35; cursor: default; }
+
+#toasts {
+  position: absolute; top: 6.4rem; right: 0.9rem; z-index: 9;
+  display: grid; gap: 0.4rem; justify-items: end; max-width: min(320px, 70vw);
+}
+.toast {
+  background: rgba(23,19,16,0.94); border: 1px solid #3a2f24;
+  border-left: 3px solid var(--ash);
+  padding: 0.5rem 0.75rem; border-radius: 8px; font-size: 0.86rem;
+  animation: toastIn 220ms ease-out;
+}
+.toast.good { border-left-color: var(--moss); }
+.toast.bad { border-left-color: var(--blood); }
+.toast.warn { border-left-color: var(--ember); }
+.toast.hint { border-left-color: var(--ember); font-style: italic; }
+@keyframes toastIn { from { transform: translateX(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+#catchBtn {
+  position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
+  z-index: 12; padding: 0.9rem 1.4rem; font-size: 1rem; font-weight: 700;
+  background: var(--ember-deep); color: #fff8ef; border: 2px solid var(--ember);
+  border-radius: 12px; box-shadow: 0 0 34px rgba(255,122,41,0.45);
+  animation: catchPulse 0.9s ease-in-out infinite;
+}
+#catchBtn::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px;
+  background: var(--ember); border-radius: 2px;
+  transform: scaleX(var(--left, 1)); transform-origin: left;
+}
+@keyframes catchPulse { 0%, 100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.05); } }
+#catchBtn[hidden] { display: none; }
+
+#feedPanel {
+  position: absolute; right: 0.9rem; bottom: 6.2rem; z-index: 7;
+  width: min(300px, 62vw); max-height: 34vh; overflow-y: auto;
+  background: rgba(23,19,16,0.92); border: 1px solid #3a2f24; border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+.panel-label { color: var(--ash); font-size: 0.72rem; margin-bottom: 0.35rem; }
+#feedList { list-style: none; display: grid; gap: 0.3rem; font-size: 0.82rem; color: var(--bone); }
+
+.shake-1 { animation: shake1 0.3s; }
+.shake-2 { animation: shake2 0.4s; }
+.shake-3 { animation: shake3 0.5s; }
+@keyframes shake1 { 25% { transform: translate(1px, 1px); } 75% { transform: translate(-1px, -1px); } }
+@keyframes shake2 { 20% { transform: translate(3px, -2px); } 50% { transform: translate(-3px, 2px); } 80% { transform: translate(2px, 1px); } }
+@keyframes shake3 { 15% { transform: translate(6px, -4px); } 35% { transform: translate(-6px, 4px); } 55% { transform: translate(4px, 3px); } 75% { transform: translate(-4px, -2px); } }
+
+@media (max-width: 640px) {
+  #meters { top: 3rem; width: 40vw; }
+  #toasts { top: auto; bottom: 9.5rem; right: 0.6rem; max-width: 78vw; }
+  #feedPanel { display: none; }
+  .crew-card { min-width: 78px; padding: 0.35rem 0.5rem; }
+  .task-btn, .action-btn { padding: 0.5rem 0.6rem; font-size: 0.8rem; }
+  .time-track { width: 52px; }
+  .phase-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #catchBtn { animation: none; }
+  .shake-1, .shake-2, .shake-3 { animation: none; }
+}
