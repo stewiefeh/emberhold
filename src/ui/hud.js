@@ -1,35 +1,49 @@
-// Emberhold — the DOM HUD. The canvas never draws a number: every value the
-// player reads lives here, with eased counters that roll instead of jump.
-import { CONFIG, TASKS, clamp } from '../state.js';
+// Emberhold — the DOM HUD. Custom plates and hand-drawn SVG icons only:
+// no stock widgets anywhere. Every number the player reads lives here,
+// rolling toward the truth with eased counters.
+import { CONFIG, TASKS, clamp, derive } from '../state.js';
+import { WOOD_PILE_X, FIRE_X, CRATE_X, DOOR_L, DOOR_R } from '../world.js';
 import { crewByName } from '../systems/crew.js';
 
-const fmt = (n) => String(Math.floor(n));
+const SUN = '<circle cx="22" cy="22" r="7" fill="none" stroke="#d8b56a" stroke-width="2"/><g stroke="#d8b56a" stroke-width="2"><path d="M22 9v4M22 31v4M9 22h4M31 22h4M13 13l3 3M28 28l3 3M31 13l-3 3M13 31l3-3"/></g>';
+const MOON = '<path d="M26 13 A10 10 0 1 0 31 26 A8 8 0 0 1 26 13 Z" fill="none" stroke="#9fd0e8" stroke-width="2"/>';
 
 export function createHud(root, actions) {
   const el = (id) => root.querySelector('#' + id);
-  const nightLabel = el('nightLabel');
-  const phaseLabel = el('phaseLabel');
-  const timeBar = el('timeBar');
-  const chips = { scrap: el('chipScrap'), food: el('chipFood'), fuel: el('chipFuel') };
-  const meters = {
-    fire: { fill: el('fireFill'), wrap: el('fireMeter') },
-    warmth: { fill: el('warmthFill'), wrap: el('warmthMeter') },
-    walls: { fill: el('wallsFill'), wrap: el('wallsMeter') },
+  const phaseWord = el('phaseWord');
+  const dayCount = el('dayCount');
+  const dayGoal = el('dayGoal');
+  const dial = el('phaseDial');
+  const dialFill = el('dialFill');
+  const dialIcon = el('dialIcon');
+  const chips = { scrap: el('chipScrap'), food: el('chipFood'), wood: el('chipWood') };
+  const vitals = {
+    fire: { num: el('fireNum'), fill: el('fireFill'), wrap: el('fireMeter') },
+    warmth: { num: el('warmthNum'), fill: el('warmthFill'), wrap: el('warmthMeter') },
+    walls: { num: el('wallsNum'), fill: el('wallsFill'), wrap: el('wallsMeter') },
   };
   const crewPanel = el('crewPanel');
   const taskRow = el('taskRow');
-  const actionRow = el('actionRow');
   const toasts = el('toasts');
-  const catchBtn = el('catchBtn');
+  const banner = el('banner');
+  const bannerTitle = el('bannerTitle');
+  const bannerSub = el('bannerSub');
+  const bannerArrow = el('bannerArrow');
+  const prompt = el('prompt');
+  const promptKey = el('promptKey');
+  const promptText = el('promptText');
   const muteBtn = el('muteBtn');
   const pauseBtn = el('pauseBtn');
+  const insBtn = el('insBtn');
   const feedPanel = el('feedPanel');
   const feedList = el('feedList');
+  const questPanel = el('questPanel');
+  const questList = el('questList');
 
-  // Eased display values, so counters roll toward the truth.
-  const shown = { scrap: 0, food: 0, fuel: 0, fire: 0, warmth: 0, walls: 0 };
+  const shown = { scrap: 0, food: 0, wood: 0, fire: 0, warmth: 0, walls: 0 };
   let selected = null;
-  let catchTimer = null;
+  let bannerTimer = null;
+  let lastPrompt = '';
 
   const TASK_KEYS = ['scavenge', 'chop', 'repair', 'rest'];
   for (const key of TASK_KEYS) {
@@ -41,50 +55,33 @@ export function createHud(root, actions) {
     b.addEventListener('click', () => actions.onAssign(key));
     taskRow.appendChild(b);
   }
-  const feedBtn = mkAction('feedFire', 'Feed fire +10');
-  const patchBtn = mkAction('patchWalls', 'Patch walls');
-  const insBtn = mkAction('insulate', 'Insulate');
-  actionRow.append(feedBtn, patchBtn, insBtn);
-
-  function mkAction(id, label) {
-    const b = document.createElement('button');
-    b.className = 'action-btn';
-    b.id = 'act-' + id;
-    b.textContent = label;
-    b.addEventListener('click', () => actions.onAction(id));
-    return b;
-  }
 
   function update(s, d) {
-    roll(chips.scrap, 'scrap', s.resources.scrap);
-    roll(chips.food, 'food', s.resources.food);
-    roll(chips.fuel, 'fuel', s.resources.fuel);
-    setMeter(meters.fire, 'fire', s.fire / CONFIG.fireCap);
-    setMeter(meters.warmth, 'warmth', s.warmth / 100);
-    setMeter(meters.walls, 'walls', s.walls / 100);
+    roll(chips.scrap, 'scrap', s.resources.scrap, '0');
+    roll(chips.food, 'food', s.resources.food, '0');
+    roll(chips.wood, 'wood', s.woodpile, '0');
+    setVital(vitals.fire, 'fire', s.fire / CONFIG.fireCap);
+    setVital(vitals.warmth, 'warmth', s.warmth / 100);
+    setVital(vitals.walls, 'walls', s.walls / 100);
 
-    nightLabel.textContent = 'Night ' + s.night;
-    phaseLabel.textContent = s.phase === 'day'
-      ? 'Day · prepare before dusk'
-      : 'Night · hold the line';
-    timeBar.style.width = (100 * clamp(s.phaseT / (s.phase === 'day' ? CONFIG.daySeconds : CONFIG.nightSeconds), 0, 1)) + '%';
-
-    // Costs on the action buttons, shown before the click.
-    feedBtn.disabled = s.resources.fuel < 1 || s.fire >= CONFIG.fireCap;
-    patchBtn.textContent = 'Patch walls (' + CONFIG.repairCost + ' scrap)';
-    patchBtn.disabled = s.resources.scrap < CONFIG.repairCost || s.walls >= 100;
-    const nextCost = CONFIG.insulationCosts[s.insulation];
-    if (nextCost === undefined) {
-      insBtn.textContent = 'Insulated (max)';
-      insBtn.disabled = true;
-    } else {
-      insBtn.textContent = 'Insulate (' + nextCost + ' scrap)';
-      insBtn.disabled = s.resources.scrap < nextCost;
+    const isDay = s.phase === 'day' || s.phase === 'ledger';
+    phaseWord.textContent = isDay ? 'Day' : 'Night';
+    dayCount.textContent = String(s.night);
+    dayGoal.textContent = 'of ' + CONFIG.goalNight;
+    const total = isDay ? CONFIG.daySeconds : CONFIG.nightSeconds;
+    dialFill.style.strokeDashoffset = String(113 - 113 * clamp(s.phaseT / total, 0, 1));
+    dial.classList.toggle('day', isDay);
+    if (dialIcon.innerHTML === '' || dialIcon.dataset.kind !== (isDay ? 'sun' : 'moon')) {
+      dialIcon.innerHTML = isDay ? SUN : MOON;
+      dialIcon.dataset.kind = isDay ? 'sun' : 'moon';
     }
 
+    insBtn.disabled = s.resources.scrap < (CONFIG.insulationCosts[s.insulation] ?? Infinity);
+    insBtn.textContent = CONFIG.insulationCosts[s.insulation] === undefined ? 'Insulated' : `Insulate (${CONFIG.insulationCosts[s.insulation]})`;
+
     for (const b of taskRow.children) {
-      b.classList.toggle('active', selected && crewByName(s, selected)
-        && crewByName(s, selected).task === b.dataset.task);
+      const sel = selected && crewByName(s, selected);
+      b.classList.toggle('active', !!sel && sel.task === b.dataset.task);
       b.disabled = !selected;
     }
     renderCrew(s);
@@ -93,13 +90,13 @@ export function createHud(root, actions) {
   function roll(elm, key, value) {
     shown[key] += (value - shown[key]) * 0.2;
     if (Math.abs(value - shown[key]) < 0.4) shown[key] = value;
-    elm.textContent = fmt(shown[key]);
+    elm.textContent = String(Math.floor(shown[key]));
   }
 
-  function setMeter(m, key, v) {
+  function setVital(m, key, v) {
     shown[key] += (v - shown[key]) * 0.18;
     if (Math.abs(v - shown[key]) < 0.004) shown[key] = v;
-    m.fill.style.width = (clamp(shown[key], 0, 1) * 100) + '%';
+    m.fill.style.height = (clamp(shown[key], 0, 1) * 100) + '%';
     m.wrap.classList.toggle('warn', shown[key] < 0.45);
     m.wrap.classList.toggle('bad', shown[key] < 0.2);
   }
@@ -108,7 +105,7 @@ export function createHud(root, actions) {
     const sel = selected && s.crew.some((c) => c.id === selected) ? selected : null;
     let html = '';
     for (const c of s.crew) {
-      html += `<button class="crew-card${sel === c.id ? ' selected' : ''}" data-id="${c.id}">
+      html += `<button class="crew-card${sel === c.id ? ' selected' : ''}" data-id="${c.id}" title="${c.name}: ${TASKS[c.task].hint}">
         <span class="crew-name">${c.name}</span>
         <span class="crew-task">${TASKS[c.task].label}</span>
         <span class="crew-stamina"><span style="width:${c.stamina}%"></span></span>
@@ -131,22 +128,53 @@ export function createHud(root, actions) {
     setTimeout(() => t.remove(), ms);
   }
 
-  function showCatch(kind, remaining) {
-    catchBtn.hidden = false;
-    catchBtn.textContent = kind === 'drop'
-      ? 'Supply drop! Catch it' : 'Fire flare! Grab the extra fuel';
-    if (catchTimer) clearInterval(catchTimer);
-    catchTimer = setInterval(() => {
-      remaining -= 0.2;
-      catchBtn.style.setProperty('--left', clamp(remaining / CONFIG.catchWindow, 0, 1));
-      if (remaining <= 0) hideCatch();
-    }, 200);
+  // The banner: raid, thief, drop, dawn. One at a time, always naming the
+  // door to run to.
+  function showBanner(kind, title, sub, dir) {
+    bannerTitle.textContent = title;
+    bannerSub.textContent = sub || '';
+    bannerArrow.textContent = dir === 'L' ? '\u2190' : dir === 'R' ? '\u2192' : '';
+    banner.hidden = false;
+    if (bannerTimer) clearTimeout(bannerTimer);
+    if (kind !== 'raid') bannerTimer = setTimeout(hideBanner, 7000);
   }
-  function hideCatch() {
-    catchBtn.hidden = true;
-    if (catchTimer) { clearInterval(catchTimer); catchTimer = null; }
+  function hideBanner() { banner.hidden = true; }
+
+  // The context prompt: what ACT does where you stand right now.
+  function setPrompt(text, tone) {
+    if (text === lastPrompt) return;
+    lastPrompt = text;
+    if (!text) { prompt.hidden = true; return; }
+    prompt.hidden = false;
+    promptText.textContent = text;
+    promptKey.textContent = 'E';
+    prompt.classList.toggle('hot', tone === 'hot');
+    prompt.classList.toggle('urgent', tone === 'urgent');
   }
-  catchBtn.addEventListener('click', () => { hideCatch(); actions.onCatch(); });
+
+  // Live context for the prompt, computed from the state and the warden.
+  function contextPrompt(s) {
+    if (s.phase !== 'day' && s.phase !== 'night') return null;
+    const p = s.player;
+    const R = 70;
+    const nearX = (x, pad = 0) => Math.abs(p.x - x) <= R + pad;
+    if (s.activeRaid && nearX(s.activeRaid.side === 'L' ? DOOR_L : DOOR_R, 20)) {
+      return { text: 'HOLD THE DOOR', tone: 'urgent' };
+    }
+    if (s.activeThief && nearX(CRATE_X, 30)) return { text: 'CHASE THE THIEF', tone: 'urgent' };
+    if (s.catchEvent && nearX(s.catchEvent.x, 30)) {
+      return { text: s.catchEvent.kind === 'drop' ? 'GRAB THE DROP' : 'GRAB THE FLARE', tone: 'hot' };
+    }
+    if (p.carrying > 0 && nearX(FIRE_X, 10)) return { text: `FEED THE FIRE (${p.carrying} logs)`, tone: 'hot' };
+    if (p.carrying < CONFIG.carryMax && nearX(WOOD_PILE_X)) return { text: 'CHOP WOOD', tone: 'hot' };
+    if (p.carrying > 0) return { text: `CARRYING ${p.carrying} log${p.carrying > 1 ? 's' : ''} to the fire`, tone: null };
+    if (p.carrying === 0 && nearX(CRATE_X)) return { text: 'SEARCH CRATES', tone: null };
+    if (s.walls < 100 && s.resources.scrap >= CONFIG.repairCost
+      && (nearX(DOOR_L + 40, 40) || nearX(DOOR_R - 40, 40))) {
+      return { text: `PATCH WALLS (${CONFIG.repairCost} scrap)`, tone: null };
+    }
+    return null;
+  }
 
   function renderFeed(s) {
     const last = s.feed.slice(-8);
@@ -155,9 +183,26 @@ export function createHud(root, actions) {
     feedPanel.hidden = last.length === 0;
   }
 
-  muteBtn.addEventListener('click', () => { actions.onMute(); });
-  pauseBtn.addEventListener('click', () => { actions.onPause(); });
+  // The first-day checklist. steps: [{id, text, done(s)}].
+  function renderQuest(steps, states) {
+    questPanel.hidden = false;
+    questList.innerHTML = steps.map((st, i) => {
+      const cls = states[i] === 'done' ? 'done' : states[i] === 'now' ? 'now' : '';
+      return `<li class="${cls}">${st.text}</li>`;
+    }).join('');
+  }
+  function hideQuest() { questPanel.hidden = true; }
+
+  muteBtn.addEventListener('click', () => actions.onMute());
+  pauseBtn.addEventListener('click', () => actions.onPause());
+  insBtn.addEventListener('click', () => actions.onInsulate());
   muteBtn.textContent = 'Sound';
 
-  return { update, toast, showCatch, hideCatch, select, renderFeed, setMutedLabel: (m) => { muteBtn.textContent = m ? 'Muted' : 'Sound'; }, setPausedLabel: (p) => { pauseBtn.textContent = p ? 'Resume' : 'Pause'; } };
+  return {
+    update, toast, showBanner, hideBanner, setPrompt, contextPrompt,
+    renderFeed, renderQuest, hideQuest, select,
+    setMutedLabel: (m) => { muteBtn.textContent = m ? 'Muted' : 'Sound'; },
+    setPausedLabel: (p) => { pauseBtn.textContent = p ? 'Resume' : 'Pause'; },
+    get selected() { return selected; },
+  };
 }
