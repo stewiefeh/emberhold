@@ -3,40 +3,93 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0b09">
-  <meta name="description" content="Emberhold: a survival base-builder for the browser. The fire is life.">
+  <meta name="theme-color" content="#0e1117">
+  <meta name="description" content="Emberhold: a 2D survival action game for the browser. The fire is life.">
   <title>Emberhold — stewiefeh Studios</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="styles/theme.css">
   <link rel="stylesheet" href="styles/hud.css">
 </head>
 <body>
   <div id="stage">
-    <canvas id="scene" aria-label="The shelter scene: fire, walls and crew"></canvas>
+    <canvas id="scene" aria-label="The shelter, seen from the side: fire, walls and crew"></canvas>
     <div id="fx" aria-hidden="true"></div>
 
     <header id="topbar">
       <div class="topbar-left">
-        <span id="nightLabel" class="night-label">Night 1</span>
-        <span id="phaseLabel" class="phase-label">Day</span>
-        <div class="time-track"><div id="timeBar" class="time-bar"></div></div>
+        <div class="dayblock">
+          <span class="day-word" id="phaseWord">Day</span>
+          <span class="day-count" id="dayCount">1</span>
+          <span class="day-goal" id="dayGoal">of 10</span>
+        </div>
+        <div class="dialwrap" title="Time left in this phase">
+          <svg id="phaseDial" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="dial-track" cx="22" cy="22" r="18"/>
+            <circle id="dialFill" class="dial-fill" cx="22" cy="22" r="18"/>
+            <g id="dialIcon"></g>
+          </svg>
+        </div>
       </div>
       <div class="topbar-right">
-        <span class="chip"><i class="icon-scrap"></i><span id="chipScrap">0</span></span>
-        <span class="chip"><i class="icon-food"></i><span id="chipFood">0</span></span>
-        <span class="chip"><i class="icon-fuel"></i><span id="chipFuel">0</span></span>
+        <div class="tally" id="tallyScrap" title="Scrap: patches walls, buys insulation">
+          <svg viewBox="0 0 24 24" class="ticon"><path class="ic-stroke" d="M4 8 L12 4 L20 8 L20 18 L12 22 L4 18 Z M4 8 L12 12 L20 8 M12 12 L12 22"/></svg>
+          <span id="chipScrap">0</span>
+        </div>
+        <div class="tally" id="tallyFood" title="Food: the dawn meal for every soul">
+          <svg viewBox="0 0 24 24" class="ticon"><path class="ic-stroke" d="M6 14 Q6 9 12 9 Q18 9 18 14 L18 17 Q15 19 12 19 Q9 19 6 17 Z M9 9 L9 6 M12 9 L12 5 M15 9 L15 6"/></svg>
+          <span id="chipFood">0</span>
+        </div>
+        <div class="tally" id="tallyWood" title="Woodpile: carry logs to the fire by hand">
+          <svg viewBox="0 0 24 24" class="ticon"><path class="ic-stroke" d="M4 15 L20 15 M4 15 L4 19 L20 19 L20 15 M7 15 L7 19 M12 15 L12 19 M17 15 L17 19 M6 11 Q6 8 9 8 L18 8 Q20 8 20 11"/></svg>
+          <span id="chipWood">0</span>
+        </div>
         <button id="pauseBtn" class="ghost-btn">Pause</button>
         <button id="muteBtn" class="ghost-btn">Sound</button>
       </div>
     </header>
 
-    <div id="meters">
-      <div class="meter" id="fireMeter"><span class="meter-label">Fire</span><div class="meter-track"><div id="fireFill" class="meter-fill fire"></div></div></div>
-      <div class="meter" id="warmthMeter"><span class="meter-label">Warmth</span><div class="meter-track"><div id="warmthFill" class="meter-fill warmth"></div></div></div>
-      <div class="meter" id="wallsMeter"><span class="meter-label">Walls</span><div class="meter-track"><div id="wallsFill" class="meter-fill walls"></div></div></div>
+    <aside id="meters" aria-label="The shelter's vitals">
+      <div class="vital" id="fireMeter" title="The fire. When it dies at night, warmth dies with it.">
+        <svg viewBox="0 0 24 24" class="vicon"><path class="ic-stroke" d="M12 3 Q15 7 15 11 Q15 9 13 7 Q17 10 17 14 A5 5 0 0 1 7 14 Q7 10 10 7 Q12 9 12 11 Q13 7 12 3 Z"/></svg>
+        <span class="vnum" id="fireNum">40</span>
+        <div class="vbar"><div class="vfill fire" id="fireFill"></div></div>
+        <span class="vlabel">Fire</span>
+      </div>
+      <div class="vital" id="warmthMeter" title="Warmth. Below 5, the cold starts taking people at dawn.">
+        <svg viewBox="0 0 24 24" class="vicon"><path class="ic-stroke" d="M12 3 V21 M12 6 L8 8 M12 6 L16 8 M12 11 L7 13 M12 11 L17 13 M12 16 L8 18 M12 16 L16 18"/></svg>
+        <span class="vnum" id="warmthNum">70</span>
+        <div class="vbar"><div class="vfill warmth" id="warmthFill"></div></div>
+        <span class="vlabel">Warmth</span>
+      </div>
+      <div class="vital" id="wallsMeter" title="Walls. Raiders test the weakest side each raid night.">
+        <svg viewBox="0 0 24 24" class="vicon"><path class="ic-stroke" d="M4 20 V10 L8 7 L12 10 L16 7 L20 10 V20 Z M8 20 V14 M12 20 V14 M16 20 V14"/></svg>
+        <span class="vnum" id="wallsNum">60</span>
+        <div class="vbar"><div class="vfill walls" id="wallsFill"></div></div>
+        <span class="vlabel">Walls</span>
+      </div>
+      <button id="insBtn" class="corner-btn" title="Spend scrap on insulation: warmth holds longer, every night">Insulate</button>
+    </aside>
+
+    <div id="banner" hidden>
+      <div class="banner-inner">
+        <span class="banner-title" id="bannerTitle"></span>
+        <span class="banner-sub" id="bannerSub"></span>
+        <span class="banner-arrow" id="bannerArrow"></span>
+      </div>
     </div>
 
+    <div id="prompt" hidden><span id="promptKey">E</span><span id="promptText"></span></div>
+
     <aside id="toasts" aria-live="polite"></aside>
-    <button id="catchBtn" hidden></button>
+
+    <section id="questPanel" hidden aria-label="First night guide">
+      <h3 class="panel-label">Your first day</h3>
+      <ol id="questList"></ol>
+      <button id="questSkip" class="ghost-btn">Skip the guide</button>
+    </section>
 
     <section id="feedPanel" hidden aria-label="Shelter feed">
       <h3 class="panel-label">Heard through the walls</h3>
@@ -46,7 +99,11 @@
     <footer id="bottombar">
       <div id="crewPanel" role="list" aria-label="Crew"></div>
       <div id="taskRow" aria-label="Assign a job"></div>
-      <div id="actionRow" aria-label="Actions"></div>
+      <div id="touchpad" aria-hidden="false">
+        <button id="touchLeft" class="touch-btn">&#8592;</button>
+        <button id="touchRight" class="touch-btn">&#8594;</button>
+        <button id="touchAct" class="touch-btn act">ACT</button>
+      </div>
     </footer>
 
     <div id="overlay" hidden></div>
