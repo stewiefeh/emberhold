@@ -324,6 +324,7 @@ export function createScene(canvas) {
 
   function drawFire(s, d, glow, time) {
     const x = FIRE_X;
+    const flick = 0.82 + 0.18 * Math.sin(time * 9.3) * Math.sin(time * 4.1 + 1.7);
     // Stone ring.
     ctx.fillStyle = '#4a4a4e';
     for (let i = -3; i <= 3; i++) {

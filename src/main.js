@@ -7,7 +7,7 @@ import { resolveCatch, scareThief } from './loop.js';
 import { assignCrew } from './systems/crew.js';
 import { clamp } from './state.js';
 import { saveGame, loadGame, clearSave } from './save.js';
-import { createScene } from './render/scene.js?v=3';
+import { createScene } from './render/scene.js?v=4';
 import { createEffects } from './render/effects.js';
 import { createWarden } from './player.js';
 import { createHud } from './ui/hud.js';
