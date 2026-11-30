@@ -307,10 +307,10 @@ function frame(now) {
   lastTime = now;
   if (frameDt > 0.25) frameDt = 0.25;
   accumulator += frameDt;
+  let lastResult = null;
 
   if (state && !state.over && state.phase !== 'gameover') {
     warden.input.move = readMove();
-    let lastResult = null;
     while (accumulator >= FIXED) {
       lastResult = warden.update(state, FIXED);
       step(state, FIXED, hooks);
@@ -328,6 +328,8 @@ function frame(now) {
     });
   }
 
+  if (!state && preview) scene.draw(preview, now / 1000, null);
+
   if (state) {
     audio.setMood(state);
     hud.update(state, derive(state));
@@ -344,5 +346,6 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pointerdown', () => audio.resume(), { once: true });
 
+const preview = newGame();
 showTitle();
 requestAnimationFrame(frame);
