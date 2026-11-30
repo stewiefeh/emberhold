@@ -310,10 +310,11 @@ function frame(now) {
 
   if (state && !state.over && state.phase !== 'gameover') {
     warden.input.move = readMove();
+    let lastResult = null;
     while (accumulator >= FIXED) {
-      const result = warden.update(state, FIXED);
+      lastResult = warden.update(state, FIXED);
       step(state, FIXED, hooks);
-      applyWarden(result);
+      applyWarden(lastResult);
       accumulator -= FIXED;
     }
     // The first-day guide, re-rendered only when it changes.
@@ -330,11 +331,9 @@ function frame(now) {
   if (state) {
     audio.setMood(state);
     hud.update(state, derive(state));
-    hud.setPromptFromContext = null;
     const cp = hud.contextPrompt(state);
     if (cp) hud.setPrompt(cp.text, cp.tone); else hud.setPrompt(null);
-    scene.draw(state, now / 1000, state._fx);
-    state._fx = null;
+    scene.draw(state, now / 1000, lastResult ? lastResult.fx : null);
     saveTimer += frameDt;
     if (saveTimer > 5) { saveTimer = 0; saveGame(state); }
   }

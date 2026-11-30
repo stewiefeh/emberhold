@@ -9,10 +9,11 @@ import { CONFIG, clamp } from '../state.js';
 // helpers.)
 export function feedFire(s) {
   const room = CONFIG.fireCap - s.fire;
-  const logs = Math.min(4, s.woodpile, Math.ceil(room / CONFIG.logFire));
-  s.woodpile -= logs;
-  s.fire += logs * CONFIG.logFire;
-  return logs * CONFIG.logFire;
+  const gain = Math.min(CONFIG.logFire * 4, room, s.woodpile * CONFIG.logFire);
+  const logs = Math.ceil(gain / CONFIG.logFire);
+  s.woodpile = Math.max(0, s.woodpile - logs);
+  s.fire = clamp(s.fire + gain, 0, CONFIG.fireCap);
+  return gain;
 }
 
 // The fire burns faster when it burns high, which keeps a full fire honest:

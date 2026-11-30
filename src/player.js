@@ -11,7 +11,6 @@ import {
 export function createWarden() {
   // Edge-detected action input, fed by main each frame.
   const input = { move: 0, actHeld: false, actQueued: false };
-  let lastAct = false;
   const fx = [];   // this-step events for the renderer and audio: {kind, x}
 
   function queueAct() { input.actQueued = true; }
@@ -20,8 +19,7 @@ export function createWarden() {
     fx.length = 0;
     const p = s.player;
     const pressing = input.actHeld;
-    const pressed = input.actQueued && !lastAct;
-    lastAct = input.actQueued;
+    const pressed = input.actQueued;   // queueAct is only called on a fresh press
     input.actQueued = false;
 
     // Walk. The move axis is -1..1 from keys or touch buttons.
