@@ -114,6 +114,14 @@ export function createAudio() {
       case 'death': tone(vary(160), 1.2, 0.16, 'sine', 60); break;
       case 'click': tone(vary(700), 0.05, 0.06, 'square'); break;
       case 'night': tone(vary(196), 0.8, 0.08, 'sine', 98); break;
+      case 'chop': noiseBurst(0.06, vary(2400), 3, 0.07); tone(vary(180), 0.05, 0.05, 'triangle'); break;
+      case 'log': noiseBurst(0.14, vary(700), 1, 0.09, 'lowpass'); break;
+      case 'dump': noiseBurst(0.3, 600, 0.8, 0.12, 'lowpass'); tone(vary(140), 0.25, 0.09, 'triangle'); break;
+      case 'patch': noiseBurst(0.08, vary(1800), 2, 0.07); tone(vary(320), 0.08, 0.06, 'square'); break;
+      case 'hold': noiseBurst(0.09, vary(300), 1, 0.1, 'lowpass'); break;
+      case 'pickup': tone(vary(520), 0.1, 0.09, 'sine'); tone(vary(780), 0.14, 0.07, 'sine'); break;
+      case 'scare': noiseBurst(0.2, vary(900), 1, 0.1); tone(vary(240), 0.2, 0.08, 'square', 120); break;
+      case 'victory': tone(vary(392), 0.5, 0.08, 'sine'); tone(vary(494), 0.6, 0.07, 'sine'); tone(vary(587), 0.8, 0.07, 'sine'); tone(vary(784), 1.0, 0.06, 'sine'); break;
       default: break;
     }
   }
