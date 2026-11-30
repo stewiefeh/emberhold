@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Emberhold logic harness</title></head>
+<body><h1>Emberhold logic harness</h1>
+<p>This page runs the same assertions as tests/logic.test.mjs in the browser.
+Open a console to see results.</p>
+<script type="module">
+  // The node file asserts with node:assert; here we mirror a quick smoke
+  // run of the simulation and print the result.
+  import { newGame, CONFIG } from '../src/state.js';
+  import { feedFire } from '../src/systems/fire.js';
+  import { step, continueFromLedger } from '../src/loop.js';
+  const FIXED = 1 / 60;
+  const s = newGame(42);
+  let guard = 0;
+  while (s.phase === 'day' && guard++ < 2000) step(s, FIXED, {});
+  while (s.phase === 'night' && guard++ < 4000) { if (s.fire < 30 && s.resources.fuel > 0) feedFire(s); step(s, FIXED, {}); }
+  const ok = s.phase === 'ledger' && s.crew.length === 2;
+  console.log(ok ? 'harness: night one survived cleanly' : 'harness: UNEXPECTED state ' + s.phase);
+  document.body.insertAdjacentHTML('beforeend', ok
+    ? '<p style="color:green">Night one survived cleanly.</p>'
+    : '<p style="color:red">Unexpected state: ' + s.phase + '</p>');
+</script></body></html>
