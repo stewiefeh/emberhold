@@ -75,7 +75,7 @@ test('five nights of sensible play end with a living crew', () => {
     s.crew.forEach((c, i) => assignCrew(s, c.id, ['scavenge', 'chop', 'repair', 'rest'][i % 4]));
     guard = 0;
     while ((s.phase === 'night' || s.phase === 'day') && guard++ < 20000) {
-      if (s.fire < 40 && s.resources.fuel > 0) feedFire(s);
+      if (s.fire < 45 && s.resources.fuel > 0) feedFire(s);
       if (s.walls < 50 && s.resources.scrap >= CONFIG.repairCost) {
         s.resources.scrap -= CONFIG.repairCost; s.walls += CONFIG.repairAmount;
       }

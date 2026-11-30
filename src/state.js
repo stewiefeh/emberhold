@@ -9,9 +9,9 @@ export const CONFIG = {
   maxCrew: 6,
   fireCap: 100,
   feedAmount: 10,
-  fireDrainDay: 0.15,
-  fireDrainNight: 0.25,
-  fireDrainStorm: 1.6,
+  fireDrainDay: 0.08,
+  fireDrainNight: 0.16,
+  fireDrainStorm: 1.4,
   warmthDayRate: 2.2,
   warmthNightRate: 3.0,
   coldClear: 20,
@@ -20,13 +20,13 @@ export const CONFIG = {
   repairAmount: 15,
   insulationCosts: [8, 14, 22],
   exposureWarmth: 5,
-  exposureChance: 0.25,
+  exposureChance: 0.2,
   catchWindow: 6,
 };
 
 export const TASKS = {
-  scavenge: { label: 'Scavenge', scrap: 0.10, food: 0.06, stamina: 0.08, hint: 'Brings in scrap and food during the day.' },
-  chop:     { label: 'Chop wood', fuel: 0.10, stamina: 0.10, hint: 'Turns a day into fuel for the fire.' },
+  scavenge: { label: 'Scavenge', scrap: 0.10, food: 0.07, stamina: 0.08, hint: 'Brings in scrap and food during the day.' },
+  chop:     { label: 'Chop wood', fuel: 0.22, stamina: 0.10, hint: 'Turns a day into fuel for the fire.' },
   repair:   { label: 'Repair', scrap: -0.08, walls: 0.30, stamina: 0.09, hint: 'Spends scrap to raise the walls.' },
   rest:     { label: 'Rest', stamina: -1.4, hint: 'Recovers strength. Nights drain everyone.' },
 };
