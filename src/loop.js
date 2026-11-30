@@ -1,7 +1,7 @@
 // Emberhold — the simulation loop. Fixed-timestep friendly: step() advances
 // the world by dt seconds and is safe to call any number of times per frame.
 // Pure logic, no DOM: the headless harness runs whole nights through here.
-import { CONFIG, clamp, derive } from './state.js';
+import { CONFIG, clamp, derive, rand } from './state.js';
 import { feedFire, tickFire } from './systems/fire.js';
 import { tickProduction, dawnMeals } from './systems/resources.js';
 import { tickCrew } from './systems/crew.js';

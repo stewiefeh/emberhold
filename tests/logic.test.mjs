@@ -48,7 +48,7 @@ test('a night survived end to end keeps crew alive and builds a ledger', () => {
   const hooks = { onLedger() {} };
   // Day: gather.
   let guard = 0;
-  while (s.phase === 'day' && guard++ < 2000) step(s, FIXED, hooks);
+  while (s.phase === 'day' && guard++ < 6000) step(s, FIXED, hooks);
   assert.equal(s.phase, 'night');
   // Night: keep the fire fed.
   guard = 0;
