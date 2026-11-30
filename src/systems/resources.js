@@ -1,5 +1,5 @@
 // Emberhold — production during the day and the dawn meal.
-import { CONFIG, clamp, rand } from '../state.js';
+import { CONFIG, TASKS, clamp, rand } from '../state.js';
 import { crewWorkFactor } from './crew.js';
 
 export function tickProduction(s, dt) {

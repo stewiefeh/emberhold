@@ -9,6 +9,8 @@ import { planNight, tickNightEvents, resolveCatch, resolveRaid, resolveThief } f
 import { rivalNight } from '../src/systems/rivals.js';
 import { step, beginNight, continueFromLedger } from '../src/loop.js';
 
+const FIXED = 1 / 60;
+
 let passed = 0;
 function test(name, fn) {
   try { fn(); passed++; console.log('  ok ' + name); }
@@ -62,7 +64,6 @@ test('a night survived end to end keeps crew alive and builds a ledger', () => {
   assert.equal(s.night, 2);
   assert.equal(s.phase, 'day');
 });
-const FIXED = 1 / 60;
 
 test('five nights of sensible play end with a living crew', () => {
   const s = newGame(7);
