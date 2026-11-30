@@ -1,4 +1,5 @@
-// Emberhold — production during the day and the dawn meal.
+// Emberhold — production during the day and the dawn meal. The crew are
+// the slow background economy; the warden's hands are the fast one.
 import { CONFIG, TASKS, clamp, rand } from '../state.js';
 import { crewWorkFactor } from './crew.js';
 
@@ -14,7 +15,7 @@ export function tickProduction(s, dt) {
       s.stats.scrapGained += task.scrap * f * dt;
     }
     if (task.food) s.resources.food += task.food * f * dt;
-    if (task.fuel) s.resources.fuel += task.fuel * f * dt;
+    if (task.pile) s.woodpile += task.pile * f * dt;
     if (task.walls) {
       const cost = -task.scrap * dt;
       if (s.resources.scrap >= cost) {
