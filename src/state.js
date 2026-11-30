@@ -1,6 +1,7 @@
 // Emberhold — state model, tuning constants and the seeded RNG.
 // Pure data and math only: nothing in here touches the DOM, so the
 // headless test harness can import it directly.
+import { FIRE_X } from './world.js';
 
 export const CONFIG = {
   daySeconds: 75,
@@ -8,7 +9,6 @@ export const CONFIG = {
   crewFood: 2,
   maxCrew: 6,
   fireCap: 100,
-  feedAmount: 10,
   fireDrainDay: 0.08,
   fireDrainNight: 0.16,
   fireDrainStorm: 1.4,
@@ -16,17 +16,28 @@ export const CONFIG = {
   warmthNightRate: 3.0,
   coldClear: 20,
   coldSnap: 45,
-  repairCost: 5,
-  repairAmount: 15,
+  repairCost: 2,        // scrap per patch, paid at the wall itself
+  repairAmount: 14,
   insulationCosts: [8, 14, 22],
   exposureWarmth: 5,
   exposureChance: 0.2,
-  catchWindow: 6,
+  catchWindow: 14,      // seconds a drop stays catchable on foot
+  // The warden (the player character) and their physical actions.
+  walkSpeed: 300,       // world units per second
+  carryMax: 4,          // logs carried at once
+  chopSwings: 3,        // swings to fell one log
+  chopCooldown: 0.28,   // seconds between swings
+  logFire: 7,           // fire gained per log carried to the fire
+  crateCooldown: 0.4,   // seconds between crate searches
+  outsideCold: 9,       // extra warmth drain per second while outside at night
+  goalNight: 10,        // survive to the dawn of this night to win
+  raidDuration: 16,     // seconds raiders work at a door
+  raidHoldPower: 6,     // each push-back press weakens them by this
 };
 
 export const TASKS = {
   scavenge: { label: 'Scavenge', scrap: 0.10, food: 0.07, stamina: 0.08, hint: 'Brings in scrap and food during the day.' },
-  chop:     { label: 'Chop wood', fuel: 0.22, stamina: 0.10, hint: 'Turns a day into fuel for the fire.' },
+  chop:     { label: 'Chop wood', pile: 0.05, stamina: 0.10, hint: 'Grows the woodpile while you work.' },
   repair:   { label: 'Repair', scrap: -0.08, walls: 0.30, stamina: 0.09, hint: 'Spends scrap to raise the walls.' },
   rest:     { label: 'Rest', stamina: -1.4, hint: 'Recovers strength. Nights drain everyone.' },
 };
@@ -57,7 +68,7 @@ export function makeCrew(name, role = 'forager') {
 export function newGame(seed = (Date.now() % 1e9) >>> 0) {
   crewIdCounter = 1;
   const s = {
-    v: 1,
+    v: 2,
     seed: seed >>> 0,
     rngN: 0,
     night: 1,
@@ -65,12 +76,15 @@ export function newGame(seed = (Date.now() % 1e9) >>> 0) {
     phaseT: 0,
     paused: false,
     over: false,
-    resources: { scrap: 6, food: 8, fuel: 10 },
+    victory: false,
+    resources: { scrap: 6, food: 8 },
+    woodpile: 4,
     fire: 40,
     warmth: 70,
     walls: 60,
     insulation: 0,
     weather: 'clear',
+    player: { x: FIRE_X, dir: 1, carrying: 0, swingT: 0, cool: 0, actT: 0 },
     crew: [
       makeCrew(CREW_NAMES[0], 'forager'),
       makeCrew(CREW_NAMES[1], 'chopper'),
@@ -84,7 +98,7 @@ export function newGame(seed = (Date.now() % 1e9) >>> 0) {
       { name: 'The Fen Keep', fortune: 48 },
       { name: 'Ashcamp Nine', fortune: 55 },
     ],
-    stats: { nightsSurvived: 0, scrapGained: 0, fuelBurned: 0, raidsSurvived: 0, dropsCaught: 0, crewLost: 0 },
+    stats: { nightsSurvived: 0, scrapGained: 0, fuelBurned: 0, raidsSurvived: 0, dropsCaught: 0, crewLost: 0, logsCarried: 0 },
     nightStart: null,
     selectedCrew: null,
   };
@@ -98,19 +112,19 @@ export function newGame(seed = (Date.now() % 1e9) >>> 0) {
 export function derive(s) {
   const intensity = clamp(s.fire / CONFIG.fireCap, 0, 1);
   const cold = s.weather === 'coldsnap' ? CONFIG.coldSnap : CONFIG.coldClear;
-  const storm = s.weather === 'storm';
   const ins = s.insulation;
   const nightTarget = intensity * 70 * (1 + ins * 0.1) + ins * 8 - cold * 0.5;
   const dayTarget = Math.min(100, 45 + intensity * 55);
+  const raidStrength = Math.round(s.night * 4 + 6);
+  const defense = Math.round(s.walls + intensity * 30);
+  const fireDrain = (s.phase === 'night' ? CONFIG.fireDrainNight : CONFIG.fireDrainDay)
+    * (s.weather === 'storm' ? CONFIG.fireDrainStorm : 1);
+  // What the coming night will burn out of the pile, in whole logs of fire.
+  const nightFuelNeed = Math.round(fireDrain * CONFIG.nightSeconds * 0.75 / CONFIG.logFire * 0.75);
   return {
-    intensity,
-    cold,
-    storm,
+    intensity, cold, storm: s.weather === 'storm',
     warmthTarget: s.phase === 'night' ? nightTarget : dayTarget,
-    raidStrength: Math.round(s.night * 4 + 6),
-    defense: Math.round(s.walls + intensity * 30),
-    fireDrain: (s.phase === 'night' ? CONFIG.fireDrainNight : CONFIG.fireDrainDay)
-      * (storm ? CONFIG.fireDrainStorm : 1),
+    raidStrength, defense, fireDrain, nightFuelNeed,
   };
 }
 
