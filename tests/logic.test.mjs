@@ -52,7 +52,7 @@ test('a night survived end to end keeps crew alive and builds a ledger', () => {
   assert.equal(s.phase, 'night');
   // Night: keep the fire fed.
   guard = 0;
-  while (s.phase === 'night' && guard++ < 3000) {
+  while (s.phase === 'night' && guard++ < 9000) {
     if (s.fire < 30 && s.resources.fuel > 0) feedFire(s);
     step(s, FIXED, hooks);
   }

@@ -90,8 +90,9 @@ function endNight(s, hooks) {
     }
   }
 
-  const breachedLast = s.lastLedger ? s.lastLedger.raid.breached : false;
-  const rivalEntries = rivalNight(s, start ? s.lastLedger && s.lastLedger.raid.breached : false);
+  // Rivals react to whether YOUR walls held this very night.
+  const thisNightBreached = s.nightPlan.some((e) => e.kind === 'raid' && e.done && e.result && e.result.breached);
+  const rivalEntries = rivalNight(s, thisNightBreached);
 
   const ledger = {
     night: s.night,
