@@ -69,7 +69,7 @@ export function createScene(canvas) {
     drawShelterBack(s, glow);
     drawWalls(s, glow, time);
     drawStations(s, glow, time, fx);
-    drawFire(s, glow, time);
+    drawFire(s, d, glow, time);
     drawCrew(s, time);
     if (fx) drawWarden(s, time, fx, glow);
     drawNightEvents(s, time);
@@ -322,7 +322,7 @@ export function createScene(canvas) {
     ctx.stroke();
   }
 
-  function drawFire(s, glow, time) {
+  function drawFire(s, d, glow, time) {
     const x = FIRE_X;
     // Stone ring.
     ctx.fillStyle = '#4a4a4e';
